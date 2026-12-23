@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 
+// Read journeys on request, so builds don't need the database and new journeys appear at once
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXTAUTH_URL || 'https://traveljournal.com';
 

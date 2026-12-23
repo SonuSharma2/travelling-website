@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useDropzone } from 'react-dropzone';
 import { addPhotoToJourney, updatePhoto, deletePhoto } from '@/app/actions/photos';
+import { IMAGE_TYPES } from '@/lib/media';
 import { Upload, Trash2, Star, ArrowLeft } from 'lucide-react';
 
 interface PhotoItem {
@@ -49,17 +50,22 @@ export default function PhotoManager({
 
       for (let i = 0; i < acceptedFiles.length; i++) {
         const file = acceptedFiles[i];
-        const formData = new FormData();
-        formData.append('file', file);
-
         try {
           const res = await fetch('/api/upload', {
             method: 'POST',
-            body: formData,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: file.type, size: file.size }),
           });
 
           if (res.ok) {
             const data = await res.json();
+            const stored = await fetch(data.uploadUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': file.type, 'Cache-Control': 'max-age=31536000' },
+              body: file,
+            });
+            if (!stored.ok) throw new Error(`Storage responded ${stored.status}`);
+
             const photoRes = await addPhotoToJourney({
               journeyId,
               imageUrl: data.url,
@@ -90,7 +96,7 @@ export default function PhotoManager({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'image/*': [] },
+    accept: Object.fromEntries(Object.keys(IMAGE_TYPES).map((type) => [type, []])),
   });
 
   const handleUpdate = async (id: string, updates: Partial<PhotoItem>) => {
