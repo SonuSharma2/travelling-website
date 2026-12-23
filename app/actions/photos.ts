@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 
 export async function addPhotoToJourney(data: {
@@ -12,6 +13,8 @@ export async function addPhotoToJourney(data: {
   aspectRatio?: string;
   isFeatured?: boolean;
 }) {
+  await requireAdmin();
+
   // Find highest displayOrder
   const lastPhoto = await prisma.photo.findFirst({
     where: { journeyId: data.journeyId },
@@ -57,6 +60,8 @@ export async function updatePhoto(
     displayOrder?: number;
   }
 ) {
+  await requireAdmin();
+
   const photo = await prisma.photo.update({
     where: { id: photoId },
     data,
@@ -76,6 +81,8 @@ export async function updatePhoto(
 }
 
 export async function deletePhoto(photoId: string) {
+  await requireAdmin();
+
   const photo = await prisma.photo.delete({
     where: { id: photoId },
   });
@@ -94,6 +101,8 @@ export async function deletePhoto(photoId: string) {
 }
 
 export async function reorderPhotos(photoIds: string[]) {
+  await requireAdmin();
+
   // Update displayOrder in bulk
   await Promise.all(
     photoIds.map((id, index) =>

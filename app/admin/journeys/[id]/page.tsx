@@ -20,6 +20,8 @@ export default async function EditJourneyPage({ params }: EditJourneyPageProps) 
     where: { id },
     include: {
       _count: { select: { photos: true } },
+      diaryEntries: { orderBy: { displayOrder: 'asc' } },
+      timelineEvents: { orderBy: { displayOrder: 'asc' } },
     },
   });
 
@@ -41,6 +43,25 @@ export default async function EditJourneyPage({ params }: EditJourneyPageProps) 
     excerpt: journey.excerpt,
     story: journey.story,
     published: journey.published,
+    videoUrl: journey.videoUrl ?? '',
+    tagList: journey.tagList,
+    floatingFeatured: journey.floatingFeatured,
+    floatingRotation: journey.floatingRotation,
+    diaryEntries: journey.diaryEntries.map((d) => ({
+      title: d.title,
+      content: d.content,
+      location: d.location ?? '',
+      entryDate: d.entryDate?.toISOString().slice(0, 10) ?? '',
+      imageUrl: d.imageUrl ?? '',
+    })),
+    timelineEvents: journey.timelineEvents.map((t) => ({
+      title: t.title,
+      description: t.description ?? '',
+      eventDate: t.eventDate?.toISOString().slice(0, 10) ?? '',
+      location: t.location ?? '',
+      latitude: t.latitude ?? undefined,
+      longitude: t.longitude ?? undefined,
+    })),
   };
 
   return (
@@ -49,8 +70,8 @@ export default async function EditJourneyPage({ params }: EditJourneyPageProps) 
       <div className="p-4 rounded-xl bg-[#C5A880]/10 border border-[#C5A880]/30 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Camera className="w-4 h-4 text-[#C5A880]" />
-          <span className="text-xs font-mono text-neutral-300">
-            This journey contains <strong className="text-white">{journey._count.photos} photographs</strong>.
+          <span className="text-xs font-mono text-neutral-700">
+            This journey contains <strong className="text-neutral-900">{journey._count.photos} photographs</strong>.
           </span>
         </div>
         <Link

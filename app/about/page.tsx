@@ -1,171 +1,115 @@
-import Image from 'next/image';
-import Link from 'next/link';
-import { Camera, Compass, MapPin, Mountain, ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
+import prisma from '@/lib/prisma';
+import FlagPanels from '@/components/journey/FlagPanels';
+import { PLACES, formatElevation } from '@/lib/places';
 
 export const metadata: Metadata = {
-  title: 'About The Journal — Nepal Travel Anthology',
-  description: 'Photographic memoir, philosophy of travel across Nepal, and camera notes.',
+  title: 'About — Sonu Sharma',
+  description: 'Who keeps this journal, why it is about Nepal, and the cameras that come along.',
 };
 
-export default function AboutPage() {
-  return (
-    <div className="min-h-screen bg-white text-[#0D0E12] pt-32 pb-24 px-6 sm:px-8 max-w-5xl mx-auto">
-      {/* Editorial Title */}
-      <div className="mb-16 border-b border-neutral-200 pb-8">
-        <div className="flex items-center gap-2 mb-3">
-          <Compass className="w-4 h-4 text-[#A87428]" />
-          <span className="text-xs uppercase tracking-[0.3em] text-[#A87428] font-mono font-semibold">
-            Memoir & Optical Craft
-          </span>
-        </div>
-        <h1 className="text-4xl sm:text-6xl md:text-7xl font-display font-extrabold text-[#0D0E12] tracking-tight">
-          ABOUT THE JOURNAL
-        </h1>
-      </div>
+export const revalidate = 0;
 
-      {/* Author Portrait & Intro Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start mb-24">
-        <div className="md:col-span-5 relative aspect-[3/4] rounded-2xl overflow-hidden border border-neutral-200 shadow-xl bg-neutral-100">
+const MEMORIES = [
+  {
+    slug: 'pokhara',
+    title: 'Dawn on Phewa Lake',
+    text: 'Renting a wooden cedar boat at 5:30 AM in freezing mist. Annapurna reflecting with terrifying clarity in pure black water.',
+  },
+  {
+    slug: 'mustang',
+    title: 'Sky Caves of Chhoser',
+    text: 'Climbing 3,000-year-old carved cave ladders into cliff chambers where hermit monks spent decades in silence above the desert floor.',
+  },
+  {
+    slug: 'namche-bazaar',
+    title: 'Himalayan Tea in Namche',
+    text: 'Sitting beside the cast-iron stove burning dried juniper, sipping seabuckthorn tea as Ama Dablam catches the last orange light.',
+  },
+];
+
+const GEAR = [
+  ['Everyday', 'Leica Q2 (28mm f/1.7)'],
+  ['Portraits', 'Leica M11 + 50mm Summilux'],
+  ['Medium format', 'Hasselblad 907X 50C'],
+  ['Processing', 'Natural color grade, no AI filters'],
+];
+
+export default async function AboutPage() {
+  const journeys = await prisma.journey.findMany({
+    where: { published: true },
+    select: { slug: true, daysCount: true, coverImage: true },
+  });
+
+  const highest = Math.max(0, ...journeys.map((j) => PLACES[j.slug]?.elevation ?? 0));
+  const figures = [
+    [String(journeys.length), 'journeys'],
+    [String(journeys.reduce((sum, j) => sum + j.daysCount, 0)), 'days on the road'],
+    ...(highest > 0 ? [[formatElevation(highest), 'highest point']] : []),
+  ];
+
+  const memories = MEMORIES.flatMap((m) => {
+    const journey = journeys.find((j) => j.slug === m.slug);
+    return journey ? [{ ...m, image: journey.coverImage, place: PLACES[m.slug].name, nepali: PLACES[m.slug].nepali }] : [];
+  });
+
+  return (
+    <div className="bg-[#F8F5EC] text-[#0B1E3A]">
+      <section className="bg-[#C2332A] text-white grid lg:grid-cols-[1fr_1.5fr] pt-16">
+        <div className="relative aspect-[4/5] lg:aspect-auto lg:min-h-[680px]">
           <Image
             src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85"
-            alt="Sonu Sharma - Nepal Documentary Photographer"
+            alt="Sonu Sharma"
             fill
             priority
-            className="object-cover filter contrast-[1.05]"
-            sizes="(max-width: 768px) 100vw, 40vw"
+            className="object-cover"
+            sizes="(max-width: 1024px) 100vw, 40vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <div className="absolute bottom-4 left-4 right-4 text-xs font-mono text-white backdrop-blur-md bg-black/40 p-3 rounded-xl border border-white/20">
-            <span>SONU SHARMA · NEPAL EXPEDITION ARCHIVE</span>
-          </div>
         </div>
-
-        <div className="md:col-span-7 flex flex-col gap-6 text-neutral-700 font-light text-base sm:text-lg leading-relaxed font-sans">
-          <p className="text-2xl sm:text-3xl font-serif italic text-[#0D0E12] leading-snug">
-            &ldquo;We walk the ridges of Nepal not to conquer summits, but so that silence may quiet the clamor inside us.&rdquo;
-          </p>
-
-          <p>
-            This website is my personal digital travel museum dedicated entirely to the geography and spirit of Nepal. It is not an agency, nor a commercial guide. It is a quiet, ongoing record of the Himalayan valleys, trans-Himalayan rain shadows, and ancient Newari bazaars that reshaped how I see light, endurance, and stillness.
-          </p>
-
-          <p>
-            From freezing dawn rows on Phewa Lake with Machapuchare mirrored in glass water, to the wind-sculpted ochre cliffs of Upper Mustang, carrying prime lenses has been my disciplined way of capturing moments that would otherwise vanish into the mountain mist.
-          </p>
-
-          <div className="mt-4 pt-6 border-t border-neutral-200 grid grid-cols-3 gap-6 font-mono text-xs">
-            <div>
-              <span className="text-2xl font-display font-bold text-[#0D0E12] block">6</span>
-              <span className="text-[#A87428] uppercase tracking-wider text-[10px] font-semibold">Nepal Regions</span>
-            </div>
-            <div>
-              <span className="text-2xl font-display font-bold text-[#0D0E12] block">3,840m</span>
-              <span className="text-[#A87428] uppercase tracking-wider text-[10px] font-semibold">Highest Altitude</span>
-            </div>
-            <div>
-              <span className="text-2xl font-display font-bold text-[#0D0E12] block">8 Yrs</span>
-              <span className="text-[#A87428] uppercase tracking-wider text-[10px] font-semibold">Walking Nepal</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Favorite Nepal Memories Section */}
-      <section className="mb-24 border-t border-neutral-200 pt-16">
-        <h2 className="text-3xl sm:text-4xl font-display font-bold text-[#0D0E12] mb-8">
-          Favorite Nepal Memories
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-card-light p-6 rounded-2xl flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-mono text-[#A87428] uppercase tracking-widest block mb-2 font-semibold">
-                01 · Pokhara
-              </span>
-              <h3 className="text-xl font-display font-bold text-[#0D0E12] mb-2">Dawn on Phewa Lake</h3>
-              <p className="text-xs text-neutral-600 font-serif italic leading-relaxed">
-                Renting a wooden cedar boat at 5:30 AM in freezing mist. Annapurna reflecting with terrifying clarity in pure black water.
-              </p>
-            </div>
-            <Link
-              href="/journeys/pokhara"
-              className="mt-6 text-xs font-mono uppercase tracking-wider text-[#A87428] hover:text-[#0D0E12] flex items-center gap-1 font-semibold"
-            >
-              Read story <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <div className="glass-card-light p-6 rounded-2xl flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-mono text-[#A87428] uppercase tracking-widest block mb-2 font-semibold">
-                02 · Mustang
-              </span>
-              <h3 className="text-xl font-display font-bold text-[#0D0E12] mb-2">Sky Caves of Chhoser</h3>
-              <p className="text-xs text-neutral-600 font-serif italic leading-relaxed">
-                Climbing 3,000-year-old carved cave ladders into cliff chambers where hermit monks spent decades in silence above the desert floor.
-              </p>
-            </div>
-            <Link
-              href="/journeys/mustang"
-              className="mt-6 text-xs font-mono uppercase tracking-wider text-[#A87428] hover:text-[#0D0E12] flex items-center gap-1 font-semibold"
-            >
-              Read story <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <div className="glass-card-light p-6 rounded-2xl flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-mono text-[#A87428] uppercase tracking-widest block mb-2 font-semibold">
-                03 · Khumbu
-              </span>
-              <h3 className="text-xl font-display font-bold text-[#0D0E12] mb-2">Himalayan Tea in Namche</h3>
-              <p className="text-xs text-neutral-600 font-serif italic leading-relaxed">
-                Sitting beside the cast-iron stove burning dried juniper, sipping seabuckthorn tea as Ama Dablam catches the last orange light.
-              </p>
-            </div>
-            <Link
-              href="/journeys/namche-bazaar"
-              className="mt-6 text-xs font-mono uppercase tracking-wider text-[#A87428] hover:text-[#0D0E12] flex items-center gap-1 font-semibold"
-            >
-              Read story <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
+        <div className="px-5 sm:px-8 lg:px-16 py-12 lg:py-20 flex flex-col justify-center gap-10">
+          <h1 className="font-poster text-[clamp(2.2rem,4.4vw,4.2rem)] leading-[1.05] text-balance">
+            We walk the ridges of Nepal not to conquer summits, but so that silence may quiet the clamor inside us.
+          </h1>
+          <dl className="flex flex-wrap gap-x-14 gap-y-6">
+            {figures.map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt>{label}</dt>
+                <dd className="font-poster text-5xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* Camera Gear & Craft */}
-      <section className="border-t border-neutral-200 pt-16">
-        <div className="flex items-center gap-2 mb-3">
-          <Camera className="w-4 h-4 text-[#A87428]" />
-          <span className="text-xs uppercase tracking-[0.3em] text-[#A87428] font-mono font-semibold">
-            The Optical Craft
-          </span>
+      <section className="max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28 grid lg:grid-cols-[1fr_1.35fr] gap-x-16 gap-y-8">
+        <h2 className="font-poster text-4xl lg:text-6xl leading-[1.05]">Why I keep this journal</h2>
+        <div className="flex flex-col gap-6 text-lg leading-relaxed max-w-[64ch]">
+          <p>
+            This website is my personal digital travel museum dedicated entirely to the geography and spirit of Nepal. It is not an agency, nor a commercial guide. It is a quiet, ongoing record of the Himalayan valleys, trans-Himalayan rain shadows, and ancient Newari bazaars that reshaped how I see light, endurance, and stillness.
+          </p>
+          <p>
+            From freezing dawn rows on Phewa Lake with Machapuchare mirrored in glass water, to the wind-sculpted ochre cliffs of Upper Mustang, carrying prime lenses has been my disciplined way of capturing moments that would otherwise vanish into the mountain mist.
+          </p>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-display font-bold text-[#0D0E12] mb-4">
-          Camera Equipment & Philosophy
-        </h2>
-        <p className="text-neutral-600 text-sm sm:text-base font-serif italic leading-relaxed max-w-2xl mb-8">
-          Prime glass only. Quiet shutters. Natural light without harsh electronic flashes.
-        </p>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
-          <div className="p-5 rounded-xl bg-[#FAF9F6] border border-neutral-200">
-            <span className="text-neutral-500 block">PRIMARY BODY</span>
-            <span className="text-[#0D0E12] text-sm mt-1 block font-semibold">Leica Q2 (28mm f/1.7)</span>
+      {memories.length > 0 && <FlagPanels panels={memories} />}
+
+      <section className="bg-[#1C4E9C] text-white">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28 grid lg:grid-cols-[1fr_1.35fr] gap-x-16 gap-y-8">
+          <div>
+            <h2 className="font-poster text-4xl lg:text-6xl leading-[1.05]">What&apos;s in the bag</h2>
+            <p className="mt-5 text-lg">Prime glass only. Quiet shutters. Natural light without harsh electronic flashes.</p>
           </div>
-          <div className="p-5 rounded-xl bg-[#FAF9F6] border border-neutral-200">
-            <span className="text-neutral-500 block">PORTRAIT BODY</span>
-            <span className="text-[#0D0E12] text-sm mt-1 block font-semibold">Leica M11 + 50mm Summilux</span>
-          </div>
-          <div className="p-5 rounded-xl bg-[#FAF9F6] border border-neutral-200">
-            <span className="text-neutral-500 block">MEDIUM FORMAT</span>
-            <span className="text-[#0D0E12] text-sm mt-1 block font-semibold">Hasselblad 907X 50C</span>
-          </div>
-          <div className="p-5 rounded-xl bg-[#FAF9F6] border border-neutral-200">
-            <span className="text-neutral-500 block">PROCESSING</span>
-            <span className="text-[#0D0E12] text-sm mt-1 block font-semibold">Natural color grade, no AI filters</span>
-          </div>
+          <dl>
+            {GEAR.map(([use, item]) => (
+              <div key={use} className="py-5 border-b-2 border-white/30 sm:flex justify-between gap-8">
+                <dt>{use}</dt>
+                <dd className="text-xl font-semibold">{item}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     </div>

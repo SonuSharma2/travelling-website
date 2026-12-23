@@ -36,6 +36,7 @@ export default function PhotoManager({
 }: PhotoManagerProps) {
   const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
   const [uploading, setUploading] = useState(false);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState<{ total: number; done: number }>({ total: 0, done: 0 });
 
   const onDrop = useCallback(
@@ -43,6 +44,7 @@ export default function PhotoManager({
       if (acceptedFiles.length === 0) return;
 
       setUploading(true);
+      setUploadErrors([]);
       setUploadProgress({ total: acceptedFiles.length, done: 0 });
 
       for (let i = 0; i < acceptedFiles.length; i++) {
@@ -69,9 +71,13 @@ export default function PhotoManager({
             if (photoRes.photo) {
               setPhotos((prev) => [...prev, photoRes.photo]);
             }
+          } else {
+            const { error } = await res.json().catch(() => ({ error: 'Upload failed' }));
+            setUploadErrors((prev) => [...prev, `${file.name}: ${error}`]);
           }
         } catch (err) {
           console.error('Failed to upload file:', file.name, err);
+          setUploadErrors((prev) => [...prev, `${file.name}: Upload failed`]);
         }
 
         setUploadProgress({ total: acceptedFiles.length, done: i + 1 });
@@ -147,7 +153,7 @@ export default function PhotoManager({
             {isDragActive ? 'Drop photographs here...' : 'Upload Photographs (Batch Drag & Drop)'}
           </h3>
           <p className="text-xs text-neutral-500 font-mono mt-1">
-            Supports high-resolution JPEG, PNG, WebP, AVIF.
+            JPEG, PNG, GIF, WebP or AVIF, up to 10 MB each.
           </p>
         </div>
 
@@ -167,6 +173,14 @@ export default function PhotoManager({
           </div>
         )}
       </div>
+
+      {uploadErrors.length > 0 && (
+        <ul role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex flex-col gap-1">
+          {uploadErrors.map((message, i) => (
+            <li key={i}>{message}</li>
+          ))}
+        </ul>
+      )}
 
       {/* Photos Grid & Metadata Editor */}
       <div>

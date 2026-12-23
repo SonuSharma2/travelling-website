@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Calendar, MapPin, Camera, Mountain } from 'lucide-react';
+import { ArrowRight, MapPin, Camera, Calendar } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface JourneyItem {
@@ -25,116 +24,114 @@ interface JourneyGridProps {
 }
 
 export default function JourneyGrid({ journeys }: JourneyGridProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-
   return (
-    <section className="py-24 px-6 sm:px-8 max-w-7xl mx-auto">
+    <section className="py-24 px-6 sm:px-8 max-w-7xl mx-auto border-t border-neutral-200/80">
       {/* Section Headline */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6 border-b border-neutral-200 pb-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
         <div>
-          <div className="flex items-center gap-2 mb-3">
-            <span className="w-2 h-2 rounded-full bg-[#A87428]" />
-            <span className="text-xs uppercase tracking-[0.3em] text-[#A87428] font-mono font-semibold">
-              Folio Chapters
-            </span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-medium tracking-wide mb-3">
+            <Calendar className="w-3.5 h-3.5 text-amber-600" />
+            <span>Complete Photo Folios</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-display text-[#0D0E12] tracking-tight font-bold">
-            NEPAL EXPEDITIONS
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 tracking-tight">
+            The 4 Expedition Chapters
           </h2>
+          <p className="mt-3 text-neutral-600 text-base sm:text-lg max-w-xl">
+            Detailed field notes, full-resolution camera exposures, and route stories for each destination.
+          </p>
         </div>
 
-        <p className="text-neutral-600 font-serif italic text-lg sm:text-xl max-w-md">
-          Each journey documented as an individual chapter. Unfold the geography of Annapurna dawns, ancient Mustang cliffs, and Newari brickwork.
-        </p>
+        <Link
+          href="/journeys"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-neutral-300 text-neutral-800 text-xs font-semibold hover:border-neutral-400 hover:bg-neutral-50 transition-colors self-start md:self-end"
+        >
+          <span>View All Folios</span>
+          <ArrowRight className="w-3.5 h-3.5 text-amber-600" />
+        </Link>
       </div>
 
-      {/* Chapters Grid - Asymmetrical Editorial Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {journeys.map((j, idx) => {
-          const isWide = idx % 3 === 0;
-          const colSpan = isWide ? 'lg:col-span-8' : 'lg:col-span-4';
-          const photoCount = j._count?.photos || j.photos?.length || 8;
+      {/* 2x2 Balanced Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {journeys.slice(0, 4).map((j, idx) => {
+          const photoCount = j._count?.photos || j.photos?.length || 6;
           const year = new Date(j.travelDate).getFullYear();
 
           return (
-            <div
+            <motion.div
               key={j.id}
-              className={`${colSpan} flex flex-col`}
-              onMouseEnter={() => setHoveredId(j.id)}
-              onMouseLeave={() => setHoveredId(null)}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: idx * 0.1 }}
             >
               <Link
                 href={`/journeys/${j.slug}`}
-                className="group relative rounded-3xl overflow-hidden glass-card-light glass-card-light-hover flex flex-col h-full"
+                className="group relative rounded-3xl overflow-hidden bg-white border border-neutral-200/80 shadow-md hover:shadow-xl hover:border-amber-400/80 transition-all duration-300 flex flex-col h-full"
               >
-                {/* Image Container with depth zoom */}
-                <div
-                  className={`relative w-full overflow-hidden bg-neutral-100 ${
-                    isWide ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3] sm:aspect-[4/4]'
-                  }`}
-                >
+                {/* Image Container */}
+                <div className="relative w-full aspect-[16/10] overflow-hidden bg-neutral-100">
                   <Image
                     src={j.coverImage}
                     alt={j.title}
                     fill
-                    sizes={isWide ? '(max-width: 1024px) 100vw, 66vw' : '(max-width: 1024px) 100vw, 33vw'}
-                    className="object-cover object-center filter transition-transform duration-1000 ease-out group-hover:scale-106"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   />
 
-                  {/* Dark gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 opacity-70 transition-opacity duration-500 group-hover:opacity-85" />
+                  {/* Gradient */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
 
-                  {/* Top badges */}
+                  {/* Top Badges */}
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
-                    <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-mono tracking-widest text-[#0D0E12] font-semibold uppercase shadow-xs">
-                      {j.cityName} · {year}
+                    <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-xs font-medium text-neutral-900 shadow-xs">
+                      {j.cityName}
                     </span>
 
-                    <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-mono tracking-wider text-white flex items-center gap-1.5">
-                      <Camera className="w-3 h-3 text-[#C28E46]" />
-                      {photoCount} Frames
+                    <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-medium text-white flex items-center gap-1.5 border border-white/10">
+                      <Camera className="w-3 h-3 text-amber-400" />
+                      <span>{photoCount} Exposures</span>
                     </span>
                   </div>
 
-                  {/* Hover Floating Action indicator */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    <span className="px-6 py-3 rounded-full bg-white text-[#0D0E12] text-xs uppercase font-mono tracking-[0.2em] font-semibold shadow-2xl flex items-center gap-2 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                      <span>Open Folio</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#A87428]" />
+                  {/* Floating open tag on hover */}
+                  <div className="absolute bottom-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <span className="px-4 py-2 rounded-xl bg-white text-neutral-900 text-xs font-semibold shadow-lg flex items-center gap-1.5">
+                      <span>View Story</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-amber-600" />
                     </span>
                   </div>
                 </div>
 
-                {/* Content Footer */}
-                <div className="p-6 sm:p-8 flex flex-col justify-between flex-grow bg-white">
+                {/* Content Body */}
+                <div className="p-6 sm:p-7 flex flex-col justify-between flex-grow">
                   <div>
-                    <div className="flex items-center gap-3 text-xs font-mono text-neutral-500 mb-2">
-                      <span className="flex items-center gap-1 text-[#A87428] font-medium">
-                        <MapPin className="w-3 h-3" />
+                    <div className="flex items-center gap-3 text-xs text-neutral-500 mb-2 font-medium">
+                      <span className="flex items-center gap-1 text-amber-700">
+                        <MapPin className="w-3.5 h-3.5" />
                         {j.cityName}
                       </span>
                       <span>·</span>
-                      <span>{j.daysCount} Days Expedition</span>
+                      <span>{j.daysCount} Days</span>
+                      <span>·</span>
+                      <span>{year}</span>
                     </div>
 
-                    <h3 className="text-2xl sm:text-3xl font-display font-bold text-[#0D0E12] group-hover:text-[#A87428] transition-colors">
+                    <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 group-hover:text-amber-700 transition-colors">
                       {j.title}
                     </h3>
 
-                    <p className="mt-3 text-sm text-neutral-600 font-serif italic leading-relaxed line-clamp-2">
-                      &ldquo;{j.excerpt}&rdquo;
+                    <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed line-clamp-2">
+                      {j.excerpt}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500 group-hover:text-[#0D0E12] transition-colors font-medium">
-                    <span className="font-mono tracking-widest uppercase text-[11px]">
-                      View Photographs & Memoir
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-[#A87428] group-hover:translate-x-1.5 transition-transform" />
+                  <div className="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between text-xs font-semibold text-neutral-500 group-hover:text-neutral-900 transition-colors">
+                    <span>Read Memoir & Photographic Collection</span>
+                    <ArrowRight className="w-4 h-4 text-amber-600 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </Link>
-            </div>
+            </motion.div>
           );
         })}
       </div>

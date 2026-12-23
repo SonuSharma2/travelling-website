@@ -7,8 +7,8 @@ import { Compass, ShieldCheck, Lock, Mail, ArrowRight } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@traveljournal.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -25,8 +25,8 @@ export default function AdminLoginPage() {
       } else {
         setError(res.error || 'Authentication failed');
       }
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred');
+    } catch {
+      setError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -69,7 +69,8 @@ export default function AdminLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-neutral-50 border border-neutral-300 text-[#0D0E12] text-sm focus:outline-none focus:border-[#A87428] transition-colors"
-                placeholder="admin@traveljournal.com"
+                placeholder="you@example.com"
+                autoComplete="username"
               />
             </div>
           </div>
@@ -87,6 +88,7 @@ export default function AdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-neutral-50 border border-neutral-300 text-[#0D0E12] text-sm focus:outline-none focus:border-[#A87428] transition-colors"
                 placeholder="••••••••"
+                autoComplete="current-password"
               />
             </div>
           </div>
@@ -106,10 +108,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-
-        <div className="mt-8 pt-6 border-t border-neutral-100 text-center text-xs text-neutral-400 font-mono">
-          <span>Demo Access: admin@traveljournal.com / admin123</span>
-        </div>
       </div>
     </div>
   );

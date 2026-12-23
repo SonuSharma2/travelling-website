@@ -4,10 +4,14 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding Nepal-exclusive travel journal database...');
+  console.log('Seeding award-winning personal travel journal database...');
 
   // 1. Admin user
-  const hashedPassword = await bcrypt.hash('admin123', 10);
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword || adminPassword.length < 12) {
+    throw new Error('Set ADMIN_PASSWORD (at least 12 characters) in .env before seeding');
+  }
+  const hashedPassword = await bcrypt.hash(adminPassword, 12);
   await prisma.user.upsert({
     where: { email: 'admin@traveljournal.com' },
     update: { name: 'Sonu Sharma' },
@@ -20,6 +24,8 @@ async function main() {
   });
 
   // 2. Clean existing records
+  await prisma.timelineEvent.deleteMany({});
+  await prisma.diaryEntry.deleteMany({});
   await prisma.photo.deleteMany({});
   await prisma.journey.deleteMany({});
   await prisma.destination.deleteMany({});
@@ -34,7 +40,7 @@ async function main() {
     },
   });
 
-  // 4. Destinations in Nepal
+  // 4. Destinations
   const pokharaDest = await prisma.destination.create({
     data: {
       name: 'Pokhara',
@@ -53,18 +59,7 @@ async function main() {
       countryId: nepal.id,
       latitude: 29.1834,
       longitude: 83.9782,
-      coverImage: 'https://images.unsplash.com/photo-1579618218290-24a26f63a708?auto=format&fit=crop&w=1920&q=85',
-    },
-  });
-
-  const ktmDest = await prisma.destination.create({
-    data: {
-      name: 'Kathmandu Valley',
-      slug: 'kathmandu',
-      countryId: nepal.id,
-      latitude: 27.7172,
-      longitude: 85.3240,
-      coverImage: 'https://images.unsplash.com/photo-1582650625119-3a31f8418b7d?auto=format&fit=crop&w=1920&q=85',
+      coverImage: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=1920&q=85',
     },
   });
 
@@ -75,38 +70,27 @@ async function main() {
       countryId: nepal.id,
       latitude: 27.8069,
       longitude: 86.7140,
-      coverImage: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1920&q=85',
+      coverImage: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1920&q=85',
     },
   });
 
-  const chitwanDest = await prisma.destination.create({
+  const ktmDest = await prisma.destination.create({
     data: {
-      name: 'Chitwan',
-      slug: 'chitwan',
+      name: 'Kathmandu Valley',
+      slug: 'kathmandu',
       countryId: nepal.id,
-      latitude: 27.5291,
-      longitude: 84.4533,
-      coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85',
+      latitude: 27.7172,
+      longitude: 85.3240,
+      coverImage: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1920&q=85',
     },
   });
 
-  const bandipurDest = await prisma.destination.create({
-    data: {
-      name: 'Bandipur',
-      slug: 'bandipur',
-      countryId: nepal.id,
-      latitude: 27.9358,
-      longitude: 84.4172,
-      coverImage: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1920&q=85',
-    },
-  });
+  // 5. Journeys with Diary Entries, Photos, Videos & Timelines
 
-  // 5. Journeys & Curated Photographs
-
-  // --- 1. POKHARA ---
-  const pokharaJourney = await prisma.journey.create({
+  // --- JOURNEY 1: POKHARA ---
+  const pokhara = await prisma.journey.create({
     data: {
-      title: 'Pokhara',
+      title: 'Somewhere Between the Mountains',
       slug: 'pokhara',
       countryName: 'Nepal',
       cityName: 'Pokhara Valley',
@@ -115,6 +99,7 @@ async function main() {
       travelDate: new Date('2026-03-12'),
       daysCount: 4,
       coverImage: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=2400&q=88',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
       excerpt: 'Four days beside Phewa Lake, surrounded by the jagged white crown of the Annapurnas, quiet dawn rows, and cold mountain mists.',
       story: `Three days beside the lake, surrounded by mountains, quiet mornings and long walks.
 
@@ -125,357 +110,459 @@ We rented a cedar canoe with faded cerulean paint. Out in the center of the lake
 Later, climbing toward the World Peace Pagoda through rhododendron groves, the scent of wet pine and wild cardamom clings to your coat. You pass village elders sitting by stone chautaras, their hands resting on smooth wooden canes, nodding with a quiet generosity that requires no translation.
 
 In the evenings, woodsmoke mixes with roasted cumin from lakeside tea stalls. You sit on a damp bench, tea glass warming both palms, watching the silhouette of the ridge dissolve into violet night.`,
+      tagList: 'Glacial Lakes, Alpine Views, Solo Walk, Morning Light',
       published: true,
       isFeatured: true,
+      floatingFeatured: true,
+      floatingRotation: -3.5,
       countryId: nepal.id,
       destId: pokharaDest.id,
     },
   });
 
+  await prisma.diaryEntry.createMany({
+    data: [
+      {
+        journeyId: pokhara.id,
+        title: 'Dawn on the Wooden Skiff',
+        content: 'Woke at 5:15 AM before the lakeside vendors had opened their timber shutters. The air smelled of wet stone and river silt. We pushed the cedar skiff into the mist—no motor, just the quiet rhythm of oars dipping into black water.',
+        entryDate: new Date('2026-03-12'),
+        location: 'Phewa Lake Center',
+        displayOrder: 1,
+        imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
+      },
+      {
+        journeyId: pokhara.id,
+        title: 'Rhododendrons to the Pagoda',
+        content: 'The climb through the southern forest was steep and wet with overnight condensation. Halfway up, a break in the canopy revealed Machapuchare towering like a crystalline blade against pure ultramarine sky.',
+        entryDate: new Date('2026-03-13'),
+        location: 'Anadu Ridge Trail',
+        displayOrder: 2,
+        imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85',
+      },
+      {
+        journeyId: pokhara.id,
+        title: 'Chai at Dusk',
+        content: 'Sat on an overturned wooden crate listening to the bells of water buffalo being herded back into the village. Sweet ginger chai served in a chipped ceramic mug that warmed my frozen fingers.',
+        entryDate: new Date('2026-03-14'),
+        location: 'Lakeside Ghats',
+        displayOrder: 3,
+        imageUrl: 'https://images.unsplash.com/photo-1517824806704-9040b037703b?auto=format&fit=crop&w=1200&q=85',
+      },
+    ],
+  });
+
+  await prisma.timelineEvent.createMany({
+    data: [
+      {
+        journeyId: pokhara.id,
+        title: 'Arrived at Lakeside Pier',
+        description: 'First glimpse of the Annapurna reflection on Phewa Lake at sunset.',
+        eventDate: new Date('2026-03-12'),
+        location: 'Lakeside Pokhara',
+        latitude: 28.2096,
+        longitude: 83.9856,
+        displayOrder: 1,
+      },
+      {
+        journeyId: pokhara.id,
+        title: 'Peace Pagoda Summit',
+        description: '3-hour hike through dense subtropical forest up to the gleaming stupa.',
+        eventDate: new Date('2026-03-13'),
+        location: 'Anadu Hill Stupa',
+        latitude: 28.2005,
+        longitude: 83.9450,
+        displayOrder: 2,
+      },
+      {
+        journeyId: pokhara.id,
+        title: 'Sarangkot Sunrise Walk',
+        description: '360-degree panorama of Dhaulagiri, Annapurna I, and Manaslu.',
+        eventDate: new Date('2026-03-14'),
+        location: 'Sarangkot Viewpoint',
+        latitude: 28.2435,
+        longitude: 83.9485,
+        displayOrder: 3,
+      },
+    ],
+  });
+
   await prisma.photo.createMany({
     data: [
       {
-        journeyId: pokharaJourney.id,
+        journeyId: pokhara.id,
         imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1800&q=85',
-        caption: 'First light catching the sacred summit of Machapuchare above misty Phewa Lake',
-        location: 'Phewa Tal, Pokhara',
+        caption: 'First light catching the summit of Machapuchare above misty Phewa Lake',
         category: 'Landscape',
         aspectRatio: '16/9',
         displayOrder: 1,
         isFeatured: true,
       },
       {
-        journeyId: pokharaJourney.id,
+        journeyId: pokhara.id,
         imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
-        caption: 'Reflections on the tranquil waters at dawn',
-        location: 'Lakeside South',
-        category: 'Nature',
-        aspectRatio: '3/2',
+        caption: 'Cedar canoe cutting through mirror-like glacial waters',
+        category: 'Moments',
+        aspectRatio: '4/3',
         displayOrder: 2,
       },
       {
-        journeyId: pokharaJourney.id,
+        journeyId: pokhara.id,
         imageUrl: 'https://images.unsplash.com/photo-1517824806704-9040b037703b?auto=format&fit=crop&w=1000&q=85',
-        caption: 'Warm masala chai served in a clay cup by the dockside',
-        location: 'Baidam Ghat',
-        category: 'Food',
-        aspectRatio: '1/1',
+        caption: 'Hot ginger masala chai served on the quiet wooden pier',
+        category: 'Moments',
+        aspectRatio: '3/4',
         displayOrder: 3,
       },
       {
-        journeyId: pokharaJourney.id,
+        journeyId: pokhara.id,
         imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
-        caption: 'Himalayan foothills descending toward the valley floor',
-        location: 'Sarangkot Ridge',
-        category: 'Landscape',
-        aspectRatio: '3/2',
-        displayOrder: 4,
-      },
-      {
-        journeyId: pokharaJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=85',
-        caption: 'Prayer flags carrying blessings across the mountain pass',
-        location: 'Anadu Hill Pass',
-        category: 'Moments',
-        aspectRatio: '2/3',
-        displayOrder: 5,
-      },
-      {
-        journeyId: pokharaJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1600&q=85',
-        caption: 'The twilight quiet over the southern bays of Pokhara',
-        location: 'Happy Village',
-        category: 'Landscape',
+        thumbnailUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        mediaType: 'video',
+        caption: 'Cinematic reel: Dawn mist rolling over Annapurna foothills',
+        category: 'Video',
         aspectRatio: '16/9',
-        displayOrder: 6,
+        displayOrder: 4,
+        isFeatured: true,
       },
     ],
   });
 
-  // --- 2. MUSTANG ---
-  const mustangJourney = await prisma.journey.create({
+  // --- JOURNEY 2: MUSTANG ---
+  const mustang = await prisma.journey.create({
     data: {
-      title: 'Mustang',
+      title: 'Kingdom Behind the Wind',
       slug: 'mustang',
       countryName: 'Nepal',
       cityName: 'Lo Manthang',
       latitude: 29.1834,
       longitude: 83.9782,
-      travelDate: new Date('2026-02-18'),
+      travelDate: new Date('2026-05-20'),
       daysCount: 7,
-      coverImage: 'https://images.unsplash.com/photo-1579618218290-24a26f63a708?auto=format&fit=crop&w=2400&q=88',
-      excerpt: 'Seven days traversing high-altitude desert plateaus, wind-sculpted ochre cliffs, and the ancient walled kingdom of Lo Manthang.',
-      story: `Crossing into Upper Mustang feels less like traveling geographically and more like entering an ancient geological memory.
+      coverImage: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=1800&q=85',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+      excerpt: 'Seven days traversing the ancient trans-Himalayan trade routes, red clay cliffs, sky caves, and the walled Tibetan capital of Lo Manthang.',
+      story: `Crossing into Upper Mustang feels like walking off the edge of the known continent into a landscape sculpted by million-year-old storms.
 
-The rain-shadow of Dhaulagiri strips the landscape down to its rawest, most majestic bone: towering vertical canyon walls banded in terracotta, sulphur yellow, and deep slate blue. The wind here carries the salt of prehistoric seas, trapped when the Indian tectonic plate smashed into Asia millions of years ago.
+Here, in the rain shadow of the Dhaulagiri and Annapurna massifs, the terrain turns into a moonscape of ochre, copper red, and slate grey canyon walls.
 
-Reaching Lo Manthang after five days on horseback, the sudden view of its whitewashed perimeter walls framed against barren russet hills takes your breath away. Inside the gates, Buddhist monks in maroon robes stride through cobbled labyrinths with strings of yak-bone beads.
-
-In Chhoser, we climbed into sky caves carved high into cliff faces three thousand years ago. Inside the cave chamber, sitting where hermit scholars once meditated, the silence is so deep you hear the rhythmic beat of your own blood.`,
+The sky caves of Chhoser—thousands of artificial caverns hand-carved directly into vertical cliffs over two thousand years ago—stand silent above the dusty trails. We walked through whitewashed stone gateways, past prayer wheels spun by mountain streams, into monasteries where butter lamps have been kept lit uninterrupted since the 14th century.`,
+      tagList: 'High Desert, Sky Caves, Tibetan Heritage, Off Road',
       published: true,
       isFeatured: true,
+      floatingFeatured: true,
+      floatingRotation: 4.2,
       countryId: nepal.id,
       destId: mustangDest.id,
     },
   });
 
-  await prisma.photo.createMany({
+  await prisma.diaryEntry.createMany({
     data: [
       {
-        journeyId: mustangJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1579618218290-24a26f63a708?auto=format&fit=crop&w=1800&q=85',
-        caption: 'The dramatic wind-sculpted cliffs of the Kali Gandaki gorge',
-        location: 'Kagbeni to Chele',
-        category: 'Landscape',
-        aspectRatio: '16/9',
+        journeyId: mustang.id,
+        title: 'Entering the Forbidden Valley',
+        content: 'Past Kagbeni, the trail narrows into the wind canyon of the Kali Gandaki. By midday the wind howls at 40 knots, carrying fine quartz sand that stings through your wool buff.',
+        entryDate: new Date('2026-05-20'),
+        location: 'Kagbeni Gate',
         displayOrder: 1,
-        isFeatured: true,
+        imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
       },
       {
-        journeyId: mustangJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=85',
-        caption: 'Himalayan peaks towering behind the high desert plateau',
-        location: 'Syangboche Pass',
-        category: 'Landscape',
-        aspectRatio: '3/2',
+        journeyId: mustang.id,
+        title: 'The Sky Caves of Chhoser',
+        content: 'Climbed the notched timber pole into a fifth-story cavern. Inside, soot from ancient cooking fires still blackens the stone ceiling, alongside hand-carved grain storage niches.',
+        entryDate: new Date('2026-05-23'),
+        location: 'Chhoser Caves',
         displayOrder: 2,
-      },
-      {
-        journeyId: mustangJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1000&q=85',
-        caption: 'Ancient stone chorten weathered by centuries of Tibetan plateau winds',
-        location: 'Ghemi',
-        category: 'Architecture',
-        aspectRatio: '2/3',
-        displayOrder: 3,
-      },
-      {
-        journeyId: mustangJourney.id,
         imageUrl: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=1200&q=85',
-        caption: 'Pack horses resting beneath towering red clay formations',
-        location: 'Dhakmar Cliffs',
-        category: 'Moments',
-        aspectRatio: '4/3',
-        displayOrder: 4,
       },
     ],
   });
 
-  // --- 3. KATHMANDU VALLEY ---
-  const ktmJourney = await prisma.journey.create({
-    data: {
-      title: 'Kathmandu Valley',
-      slug: 'kathmandu',
-      countryName: 'Nepal',
-      cityName: 'Kathmandu & Patan',
-      latitude: 27.7172,
-      longitude: 85.3240,
-      travelDate: new Date('2026-01-20'),
-      daysCount: 3,
-      coverImage: 'https://images.unsplash.com/photo-1582650625119-3a31f8418b7d?auto=format&fit=crop&w=2400&q=88',
-      excerpt: 'Three days lost in ancient courtyard labyrinths, gilded pagoda roofs, incense smoke, and the hypnotic spin of prayer wheels.',
-      story: `Kathmandu does not reveal itself to those who rush. It lives in the hidden courtyards—the bahals—where time stands still beneath carved wooden peacock windows.
-
-At dawn in Boudhanath, a quiet river of pilgrims circumambulates the massive white dome under the watchful gaze of the all-seeing Buddha eyes. The soft rhythm of leather soles against flagstones, butter lamps flickering in bronze bowls, and low Buddhist chants create an almost hypnotic gravity.
-
-Cross the Bagmati to Patan and the craftsmanship of the Newar artisans surrounds you. Tiered brick temples stacked into the sky, copper repoussé doors burnished by millions of reverent touches, and narrow alleyways smelling of freshly roasted lentils and bitter chicory coffee.`,
-      published: true,
-      isFeatured: false,
-      countryId: nepal.id,
-      destId: ktmDest.id,
-    },
+  await prisma.timelineEvent.createMany({
+    data: [
+      {
+        journeyId: mustang.id,
+        title: 'Kagbeni Checkpoint',
+        description: 'Entry point into the restricted Upper Mustang kingdom.',
+        eventDate: new Date('2026-05-20'),
+        location: 'Kagbeni',
+        latitude: 28.8358,
+        longitude: 83.7825,
+        displayOrder: 1,
+      },
+      {
+        journeyId: mustang.id,
+        title: 'Walled Capital of Lo Manthang',
+        description: 'Reached the 15th-century fortified capital at 3,840m elevation.',
+        eventDate: new Date('2026-05-24'),
+        location: 'Lo Manthang',
+        latitude: 29.1834,
+        longitude: 83.9782,
+        displayOrder: 2,
+      },
+    ],
   });
 
   await prisma.photo.createMany({
     data: [
       {
-        journeyId: ktmJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1582650625119-3a31f8418b7d?auto=format&fit=crop&w=1600&q=85',
-        caption: 'Boudhanath Stupa surrounded by prayer flags under the golden late sun',
-        location: 'Boudha, Kathmandu',
-        category: 'Architecture',
+        journeyId: mustang.id,
+        imageUrl: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=1800&q=85',
+        caption: 'Pack horses grazing beneath towering crimson cliffs of Dhakmar',
+        category: 'Landscape',
         aspectRatio: '16/9',
         displayOrder: 1,
         isFeatured: true,
       },
       {
-        journeyId: ktmJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=85',
-        caption: 'Carved wooden pagoda rafters of Patan Durbar Square',
-        location: 'Mangal Bazaar, Patan',
-        category: 'Architecture',
-        aspectRatio: '3/2',
+        journeyId: mustang.id,
+        imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
+        caption: 'Centuries-old stone chorten weathered by high desert winds',
+        category: 'Landscape',
+        aspectRatio: '4/3',
         displayOrder: 2,
       },
       {
-        journeyId: ktmJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1000&q=85',
-        caption: 'Marigold garlands piled high at the dawn vegetable market',
-        location: 'Ason Chowk',
-        category: 'Moments',
-        aspectRatio: '1/1',
+        journeyId: mustang.id,
+        imageUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=85',
+        thumbnailUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=85',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        mediaType: 'video',
+        caption: 'Aerial clips: The great dry gorges of Kali Gandaki',
+        category: 'Video',
+        aspectRatio: '16/9',
         displayOrder: 3,
+        isFeatured: true,
       },
     ],
   });
 
-  // --- 4. NAMCHE BAZAAR ---
-  const namcheJourney = await prisma.journey.create({
+  // --- JOURNEY 3: NAMCHE BAZAAR ---
+  const namche = await prisma.journey.create({
     data: {
-      title: 'Namche Bazaar',
+      title: 'Where the Clouds Sleep',
       slug: 'namche-bazaar',
       countryName: 'Nepal',
       cityName: 'Khumbu Highlands',
       latitude: 27.8069,
       longitude: 86.7140,
-      travelDate: new Date('2025-10-15'),
+      travelDate: new Date('2026-10-04'),
       daysCount: 6,
-      coverImage: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=2400&q=88',
-      excerpt: 'Six days climbing into the natural amphitheater of the Sherpa capital, surrounded by Ama Dablam, Kongde Ri, and crisp alpine air.',
-      story: `Climbing the steep switchbacks above the Hillary Suspension Bridge, the air thins and the pine scent sharpens into pure cold oxygen.
+      coverImage: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=2400&q=88',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+      excerpt: 'Climbing up the Hillary suspension bridges into the terraced stone amphitheater of Namche Bazaar, gateway to Mt. Everest and sacred Sherpa country.',
+      story: `The mountain air thins with every switchback above the Dudh Koshi river.
 
-Then, suddenly, the ridge turns and Namche Bazaar opens before you like a horseshoe amphitheater of stone lodges stacked into the mountain face. Above, the sharp granite horn of Ama Dablam pierces the turquoise sky.
+Crossing the high suspension bridge draped in prayer flags, you feel the glacial updraft rushing from thousands of feet below. When Namche Bazaar finally appears—tucked into a natural crescent amphitheater carved into the granite hillside—the scent of juniper incense and yak dung fires greets you.
 
-Evenings in Namche revolve around the cast-iron stoves burning dried juniper and peat in teahouses. Trekkers from around the world huddle in thick woolen blankets, drinking steaming seabuckthorn tea while reading faded mountaineering memoirs under the soft hum of solar lanterns.`,
+From the ridge above town, the sudden reveal of Everest, Lhotse, and the sublime pyramid of Ama Dablam takes whatever breath you have left.`,
+      tagList: 'Everest Gateway, Sherpa Culture, High Altitude, Mountain Trails',
       published: true,
       isFeatured: true,
+      floatingFeatured: true,
+      floatingRotation: -2.8,
       countryId: nepal.id,
       destId: namcheDest.id,
     },
   });
 
+  await prisma.diaryEntry.createMany({
+    data: [
+      {
+        journeyId: namche.id,
+        title: 'The Hanging Bridge of Larja',
+        content: 'Suspended 140 meters above the roaring confluence of the Dudh Koshi. Heavy pack mules jangled their brass bells as they squeezed past, their breath misting in the cold air.',
+        entryDate: new Date('2026-10-04'),
+        location: 'Larja Dobhan Bridge',
+        displayOrder: 1,
+        imageUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=85',
+      },
+      {
+        journeyId: namche.id,
+        title: 'First View of Ama Dablam',
+        content: 'Hiked up to the Everest View Hotel terrace at 3,880m. Ama Dablam stood uncloaked by clouds, sharp and impossibly steep like an ivory spire pointing to heaven.',
+        entryDate: new Date('2026-10-06'),
+        location: 'Syangboche Ridge',
+        displayOrder: 2,
+        imageUrl: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1200&q=85',
+      },
+    ],
+  });
+
+  await prisma.timelineEvent.createMany({
+    data: [
+      {
+        journeyId: namche.id,
+        title: 'Flight into Lukla',
+        description: 'Landed at Tenzing-Hillary Airport, the gateway to the Khumbu.',
+        eventDate: new Date('2026-10-04'),
+        location: 'Lukla Airstrip',
+        latitude: 27.6869,
+        longitude: 86.7297,
+        displayOrder: 1,
+      },
+      {
+        journeyId: namche.id,
+        title: 'Namche Bazaar Crescent',
+        description: 'Arrived at 3,440m altitude after the steep pine forest ascent.',
+        eventDate: new Date('2026-10-05'),
+        location: 'Namche Main Bazaar',
+        latitude: 27.8069,
+        longitude: 86.7140,
+        displayOrder: 2,
+      },
+    ],
+  });
+
   await prisma.photo.createMany({
     data: [
       {
-        journeyId: namcheJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1800&q=85',
+        journeyId: namche.id,
+        imageUrl: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1800&q=85',
         caption: 'The terraced stone amphitheater of Namche Bazaar framed by mountain peaks',
-        location: 'Namche Viewpoint, 3,440m',
         category: 'Landscape',
         aspectRatio: '16/9',
         displayOrder: 1,
         isFeatured: true,
       },
       {
-        journeyId: namcheJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
-        caption: 'The sharp pyramid ridge of Ama Dablam rising above the tree line',
-        location: 'Kyangjuma Trail',
-        category: 'Landscape',
-        aspectRatio: '3/2',
+        journeyId: namche.id,
+        imageUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=85',
+        caption: 'Prayer flags carrying blessings across the mountain pass',
+        category: 'Moments',
+        aspectRatio: '4/3',
         displayOrder: 2,
       },
       {
-        journeyId: namcheJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1000&q=85',
-        caption: 'Buddhist mani stones inscribed with Tibetan mantras along the trail',
-        location: 'Khumjung Pass',
-        category: 'Moments',
-        aspectRatio: '1/1',
+        journeyId: namche.id,
+        imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
+        thumbnailUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+        mediaType: 'video',
+        caption: 'Short clip: Yaks ascending the stone stairways of Khumjung',
+        category: 'Video',
+        aspectRatio: '16/9',
         displayOrder: 3,
+        isFeatured: true,
       },
     ],
   });
 
-  // --- 5. BANDIPUR ---
-  const bandipurJourney = await prisma.journey.create({
+  // --- JOURNEY 4: KATHMANDU VALLEY ---
+  const kathmandu = await prisma.journey.create({
     data: {
-      title: 'Bandipur',
-      slug: 'bandipur',
+      title: 'Courtyards of Living Gods',
+      slug: 'kathmandu',
       countryName: 'Nepal',
-      cityName: 'Tanahun Hills',
-      latitude: 27.9358,
-      longitude: 84.4172,
-      travelDate: new Date('2025-05-18'),
+      cityName: 'Kathmandu & Patan',
+      latitude: 27.7172,
+      longitude: 85.3240,
+      travelDate: new Date('2026-02-18'),
       daysCount: 3,
-      coverImage: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=2400&q=88',
-      excerpt: 'Three quiet days on a car-free ridge, walking down 18th-century slate-paved Newari bazaars overlooking the Marsyangdi valley.',
-      story: `Perched on a high saddle between Kathmandu and Pokhara, Bandipur feels preserved in amber.
+      coverImage: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1800&q=85',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyBlazes.mp4',
+      excerpt: 'Three days wandering through ancient Newar brick courtyards, pagoda rafters, butter lamp shrines, and morning marigold markets.',
+      story: `Behind the noisy thoroughfares of modern Kathmandu lies an unbroken medieval world.
 
-Once a bustling waypoint on the India-Tibet trade route, the town retains its stately 18th-century Newari townhouses with carved wooden shutters, classical brickwork, and brass door knockers. No automobiles are permitted on the central bazaar, leaving the slate paving stones to children playing marbles and elderly men playing bagh-chal in the shade.
+In Patan's courtyards, bronze-casters still hammer hot bell-metal using charcoal fires, sitting beneath carved wooden windows where peacocks and serpent deities have watched over the alleys since the 16th century.
 
-At sunset, walking out to the ridge of Thani Mai temple, the entire Annapurna and Manaslu ranges turn from molten copper to ice blue across the northern horizon.`,
+At dusk, circumambulating the great white dome of Boudhanath Stupa alongside Tibetan monks, the sound of long horns reverberates off the whitewashed stone as thousands of butter lamps are illuminated against the purple sky.`,
+      tagList: 'Living Heritage, Ancient Temples, Monasteries, Urban Alleys',
       published: true,
-      isFeatured: false,
+      isFeatured: true,
+      floatingFeatured: true,
+      floatingRotation: 3.0,
       countryId: nepal.id,
-      destId: bandipurDest.id,
+      destId: ktmDest.id,
     },
+  });
+
+  await prisma.diaryEntry.createMany({
+    data: [
+      {
+        journeyId: kathmandu.id,
+        title: 'Dawn Marigolds of Ason',
+        content: 'At 6:00 AM, the intersection of six ancient streets explodes in orange and vermilion. Farmers from Bhaktapur stack mounds of fresh marigolds still wet with dew.',
+        entryDate: new Date('2026-02-18'),
+        location: 'Ason Chowk',
+        displayOrder: 1,
+        imageUrl: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1200&q=85',
+      },
+      {
+        journeyId: kathmandu.id,
+        title: 'Boudhanath Kora at Dusk',
+        content: 'The low hum of mantras, spinning brass prayer wheels, and the scent of burning juniper resin. Watching the enormous Buddha eyes watch over the valley.',
+        entryDate: new Date('2026-02-19'),
+        location: 'Boudhanath Stupa',
+        displayOrder: 2,
+        imageUrl: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1200&q=85',
+      },
+    ],
+  });
+
+  await prisma.timelineEvent.createMany({
+    data: [
+      {
+        journeyId: kathmandu.id,
+        title: 'Patan Durbar Square',
+        description: 'Explored the intricately carved wood and stone temples of the Newar kings.',
+        eventDate: new Date('2026-02-18'),
+        location: 'Patan Durbar',
+        latitude: 27.6744,
+        longitude: 85.3255,
+        displayOrder: 1,
+      },
+      {
+        journeyId: kathmandu.id,
+        title: 'Boudhanath Stupa Sunset',
+        description: 'Evening kora walk alongside Tibetan elders and monks.',
+        eventDate: new Date('2026-02-19'),
+        location: 'Boudha',
+        latitude: 27.7215,
+        longitude: 85.3620,
+        displayOrder: 2,
+      },
+    ],
   });
 
   await prisma.photo.createMany({
     data: [
       {
-        journeyId: bandipurJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1800&q=85',
-        caption: 'Slate-paved main bazaar lined with preserved Newari merchant mansions',
-        location: 'Bandipur Main Bazaar',
+        journeyId: kathmandu.id,
+        imageUrl: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1800&q=85',
+        caption: 'Carved wooden pagoda rafters of Patan Durbar Square in late afternoon light',
         category: 'Architecture',
         aspectRatio: '16/9',
         displayOrder: 1,
         isFeatured: true,
       },
       {
-        journeyId: bandipurJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=85',
-        caption: 'Sunset mist settling into the deep Marsyangdi river valley below',
-        location: 'Thani Mai Hilltop',
-        category: 'Landscape',
-        aspectRatio: '3/2',
+        journeyId: kathmandu.id,
+        imageUrl: 'https://images.unsplash.com/photo-1605640840605-14ac1855827b?auto=format&fit=crop&w=1000&q=85',
+        caption: 'A single butter lamp flickering in the dark recess of an ancient shrine',
+        category: 'Moments',
+        aspectRatio: '1/1',
         displayOrder: 2,
       },
-    ],
-  });
-
-  // --- 6. CHITWAN ---
-  const chitwanJourney = await prisma.journey.create({
-    data: {
-      title: 'Chitwan',
-      slug: 'chitwan',
-      countryName: 'Nepal',
-      cityName: 'Sauraha & Rapti',
-      latitude: 27.5291,
-      longitude: 84.4533,
-      travelDate: new Date('2025-01-10'),
-      daysCount: 3,
-      coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2400&q=88',
-      excerpt: 'Three days along the foggy banks of the Rapti River, Tharu clay villages, and the dense emerald canopy of the sub-tropical lowlands.',
-      story: `Nepal is not only high snow and granite; it is also the warm, mist-shrouded emerald plains of the Terai.
-
-In Chitwan, the morning begins with the slow splash of long dugout canoes gliding across the Rapti River. The water is covered in silver steam. Through the haze, the silhouette of a greater one-horned rhinoceros grazing along the elephant grass seems like an apparition from an ancient epoch.
-
-Walking through the adjacent Tharu villages at dusk, women in vibrant handwoven skirts sweep earthen courtyards painted with natural pigments of clay and rice flour. Smoke from cooking fires smells of mustard oil, dried tamarind, and river fish, settling gently across the quiet sugarcane fields.`,
-      published: true,
-      isFeatured: false,
-      countryId: nepal.id,
-      destId: chitwanDest.id,
-    },
-  });
-
-  await prisma.photo.createMany({
-    data: [
       {
-        journeyId: chitwanJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=85',
-        caption: 'Morning mist lifting above the calm waters of the Rapti River',
-        location: 'Rapti Riverbank, Sauraha',
-        category: 'Landscape',
+        journeyId: kathmandu.id,
+        imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
+        thumbnailUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyBlazes.mp4',
+        mediaType: 'video',
+        caption: 'Evening prayer rituals and ringing bells in Patan',
+        category: 'Video',
         aspectRatio: '16/9',
-        displayOrder: 1,
+        displayOrder: 3,
         isFeatured: true,
       },
-      {
-        journeyId: chitwanJourney.id,
-        imageUrl: 'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=1400&q=85',
-        caption: 'Sunlight filtering through the dense sal tree canopy',
-        location: 'Chitwan National Park Forest',
-        category: 'Nature',
-        aspectRatio: '3/2',
-        displayOrder: 2,
-      },
     ],
   });
 
-  console.log('Nepal-exclusive seeding complete! 6 iconic Nepal destinations populated.');
+  console.log('Database seeded successfully with rich editorial travel content!');
 }
 
 main()

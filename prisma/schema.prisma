@@ -42,27 +42,33 @@ model Destination {
 }
 
 model Journey {
-  id          String       @id @default(cuid())
-  title       String
-  slug        String       @unique
-  countryName String
-  cityName    String
-  latitude    Float
-  longitude   Float
-  travelDate  DateTime
-  daysCount   Int          @default(3)
-  coverImage  String
-  excerpt     String
-  story       String
-  published   Boolean      @default(true)
-  isFeatured  Boolean      @default(false)
-  countryId   String?
-  country     Country?     @relation(fields: [countryId], references: [id], onDelete: SetNull)
-  destId      String?
-  destination Destination? @relation(fields: [destId], references: [id], onDelete: SetNull)
-  photos      Photo[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id               String          @id @default(cuid())
+  title            String
+  slug             String          @unique
+  countryName      String
+  cityName         String
+  latitude         Float
+  longitude        Float
+  travelDate       DateTime
+  daysCount        Int             @default(3)
+  coverImage       String
+  videoUrl         String?
+  excerpt          String
+  story            String
+  tagList          String          @default("Mountains, Nature")
+  published        Boolean         @default(true)
+  isFeatured       Boolean         @default(false)
+  floatingFeatured Boolean         @default(true)
+  floatingRotation Float           @default(0)
+  countryId        String?
+  country          Country?        @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  destId           String?
+  destination      Destination?    @relation(fields: [destId], references: [id], onDelete: SetNull)
+  photos           Photo[]
+  diaryEntries     DiaryEntry[]
+  timelineEvents   TimelineEvent[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 model Photo {
@@ -71,13 +77,43 @@ model Photo {
   journey      Journey  @relation(fields: [journeyId], references: [id], onDelete: Cascade)
   imageUrl     String
   thumbnailUrl String?
+  videoUrl     String?
+  mediaType    String   @default("photo") // "photo" | "video"
   caption      String?
   location     String?
   takenAt      DateTime?
-  category     String   @default("Landscape") // Landscape, People, Food, Nature, Architecture, Moments, Other
-  aspectRatio  String   @default("3/2") // 16/9, 4/3, 3/2, 1/1, 2/3, 3/4
+  category     String   @default("Landscape") // Landscape, People, Nature, Moments, Video
+  aspectRatio  String   @default("3/2")
   displayOrder Int      @default(0)
   isFeatured   Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model DiaryEntry {
+  id           String   @id @default(cuid())
+  journeyId    String
+  journey      Journey  @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  title        String
+  content      String
+  entryDate    DateTime?
+  location     String?
+  imageUrl     String?
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model TimelineEvent {
+  id           String   @id @default(cuid())
+  journeyId    String
+  journey      Journey  @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  eventDate    DateTime?
+  location     String?
+  latitude     Float?
+  longitude    Float?
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
 }

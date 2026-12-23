@@ -7,10 +7,12 @@
     "build": "next build",
     "postinstall": "prisma generate",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "admin:password": "tsx --env-file=.env prisma/set-admin-password.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
+    "@supabase/supabase-js": "^2.117.2",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "gsap": "^3.15.0",
